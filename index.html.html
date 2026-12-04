@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CitruSort SCADA v5.1 MODO B — Simulación Integral Interactiva</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        industrial: {
+                            900: '#0B0F17',
+                            800: '#141B27',
+                            700: '#1E293B',
+                            600: '#334155',
+                            cyan: '#00ADB5',
+                            emerald: '#10B981',
+                            amber: '#F59E0B',
+                            red: '#EF4444',
+                            purple: '#A855F7'
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['Consolas', 'Monaco', 'Courier New', 'monospace'],
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .glow-cyan { box-shadow: 0 0 16px rgba(0, 173, 181, 0.38); }
+        .glow-green { box-shadow: 0 0 16px rgba(16, 185, 129, 0.42); }
+        .glow-yellow { box-shadow: 0 0 16px rgba(245, 158, 11, 0.38); }
+        .glow-red { box-shadow: 0 0 16px rgba(239, 68, 68, 0.42); }
+        .glow-purple { box-shadow: 0 0 16px rgba(168, 85, 247, 0.38); }
+        .scanline {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0, 0, 0, 0.25) 50%,
+                rgba(0, 0, 0, 0.25)
+            );
+            background-size: 100% 4px;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0B0F17; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+
+        @media print {
+            body * { visibility: hidden !important; }
+            #printableReport, #printableReport * { visibility: visible !important; }
+            #printableReport {
+                position: fixed !important;
+                inset: 0 !important;
+                width: 100% !important;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                padding: 16px !important;
+            }
+            .no-print { display: none !important; }
+            .print-card {
+                background: #f8fafc !important;
+                border: 1px solid #cbd5e1 !important;
+                color: #0f172a !important;
+            }
+            .print-text-dark { color: #0f172a !important; }
+            .print-text-muted { color: #475569 !important; }
+            .print-bar-bg { background: #e2e8f0 !important; }
+            th, td { border: 1px solid #cbd5e1 !important; padding: 4px 6px !important; color: #0f172a !important; }
+        }
+    </style>
+</head>
+<body class="bg-industrial-900 text-slate-100 min-h-screen font-sans flex flex-col antialiased selection:bg-industrial-cyan selection:text-white">
+
+    <!-- ================= ENCABEZADO SCADA v5.1 MODO B ================= -->
+    <header class="bg-industrial-800 border-b border-industrial-600/60 px-4 py-2.5 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40 shadow-xl">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-industrial-cyan/15 rounded-xl border border-industrial-cyan/40 text-industrial-cyan">
+                <i data-lucide="cpu" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm sm:text-base font-bold tracking-wider text-white uppercase">
+                        CitruSort <span class="text-[10px] px-1.5 py-0.5 rounded bg-industrial-cyan/20 text-industrial-cyan border border-industrial-cyan/40 font-mono">v5.1 MODO B</span>
+                    </h1>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping mr-1.5"></span> COM7 ONLINE
+                    </span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+                        GPU: GTX 1650 (CUDA:0)
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-400">Simulador Completo v5.1: Trabajo Continuo (<code>Auto: ON</code>) + Manual + ROI + Reportes PDF/CSV</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap text-xs">
+            <!-- Selector Fruta -->
+            <div class="flex items-center gap-1.5 bg-industrial-900/90 px-2.5 py-1.5 rounded-lg border border-industrial-600/50">
+                <span class="text-[10px] text-slate-400 uppercase font-mono">Fruta:</span>
+                <select id="selectFruta" onchange="actualizarConfigUI()" class="bg-industrial-900 text-industrial-cyan text-xs font-mono font-bold focus:outline-none cursor-pointer">
+                    <option value="1. Naranja">1. Naranja</option>
+                    <option value="2. Mandarina">2. Mandarina</option>
+                    <option value="3. Limón Amarillo">3. Limón Amarillo</option>
+                    <option value="4. Lima / Limón Verde">4. Lima / Verde</option>
+                    <option value="5. Manzana (Roja/Verde)">5. Manzana</option>
+                    <option value="6. Durazno / Melocotón">6. Durazno</option>
+                    <option value="7. Ciruela">7. Ciruela</option>
+                </select>
+            </div>
+
+            <!-- Selector Modo -->
+            <div class="flex items-center gap-1.5 bg-industrial-900/90 px-2.5 py-1.5 rounded-lg border border-industrial-600/50">
+                <span class="text-[10px] text-slate-400 uppercase font-mono">Modo:</span>
+                <select id="selectModo" onchange="actualizarConfigUI()" class="bg-industrial-900 text-amber-400 text-xs font-mono font-bold focus:outline-none cursor-pointer">
+                    <option value="Estándar (5 Cajas: Peso, Diámetro y Defectos)">Estándar (5 Cajas)</option>
+                    <option value="Solo Calibre">Solo Calibre</option>
+                    <option value="Control de Calidad">Control Calidad</option>
+                    <option value="Modo Personalizado">Personalizado</option>
+                </select>
+            </div>
+
+            <!-- INTERRUPTOR TRABAJO CONTINUO (AUTO: ON / OFF) -->
+            <button id="btnAutoMode" onclick="toggleAutoRun()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-industrial-700 hover:bg-industrial-600 text-white border border-industrial-500 transition font-bold text-xs cursor-pointer" title="Activa el trabajo continuo automático con enclavamiento Canal 1 -> 0°">
+                <i data-lucide="play-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span id="autoText">Auto: OFF</span>
+            </button>
+
+            <!-- BOTÓN MÓVIL QR -->
+            <button onclick="abrirModalQr()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-industrial-700 hover:bg-industrial-600 text-cyan-300 border border-cyan-500/40 transition font-bold text-xs cursor-pointer">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Móvil QR
+            </button>
+
+            <!-- BOTÓN REPORTE DE PRODUCCIÓN -->
+            <button onclick="abrirModalReporte()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-700/85 hover:bg-emerald-600 text-white border border-emerald-400/50 transition font-bold text-xs cursor-pointer">
+                <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Reporte
+            </button>
+
+            <!-- BOTÓN CONFIGURACIÓN v5.1 -->
+            <button onclick="abrirModalConfig()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-industrial-700 hover:bg-industrial-600 text-white border border-industrial-500 transition font-bold text-xs cursor-pointer">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-industrial-cyan"></i> Config
+            </button>
+
+            <!-- VELOCIDAD DE SIMULACIÓN -->
+            <div class="flex items-center bg-industrial-900 rounded-lg border border-industrial-600/60 p-0.5 font-mono">
+                <button id="spd1" onclick="setSimSpeed(1)" class="px-2 py-1 rounded text-industrial-900 bg-industrial-cyan font-bold cursor-pointer">1x</button>
+                <button id="spd2" onclick="setSimSpeed(2)" class="px-2 py-1 rounded text-slate-300 hover:text-white cursor-pointer">2x</button>
+                <button id="spd4" onclick="setSimSpeed(4)" class="px-2 py-1 rounded text-slate-300 hover:text-white cursor-pointer">4x</button>
+            </div>
+
+            <!-- RESET -->
+            <button onclick="reiniciarSistema()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600/85 hover:bg-red-500 text-white border border-red-400/50 transition font-bold text-xs cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+            </button>
+        </div>
+    </header>
+
+    <!-- ================= BARRA DE INYECCIÓN DE FRUTAS Y ENCENDIDO CONTINUO ================= -->
+    <section class="px-4 pt-3">
+        <div class="bg-industrial-800/95 border border-industrial-600/60 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+            <div class="flex items-center gap-2 text-xs font-mono">
+                <span class="px-2 py-1 rounded bg-industrial-cyan/15 text-industrial-cyan border border-industrial-cyan/30 font-bold flex items-center gap-1">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> TOLVA DE ENTRADA:
+                </span>
+                <button onclick="iniciarLoteContinuo()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer transition flex items-center gap-1 shadow">
+                    <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Iniciar Lote Continuo (Auto: ON + 6 Frutas)
+                </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+                <button onclick="inyectarFruta('caja1')" class="px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-800/70 text-emerald-300 border border-emerald-500/40 cursor-pointer">+ Caja 1 (248g)</button>
+                <button onclick="inyectarFruta('caja2')" class="px-2.5 py-1 rounded-lg bg-amber-950/80 hover:bg-amber-800/70 text-amber-300 border border-amber-500/40 cursor-pointer">+ Caja 2 (182g)</button>
+                <button onclick="inyectarFruta('caja3')" class="px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-purple-800/70 text-purple-300 border border-purple-500/40 cursor-pointer">+ Caja 3 (128g)</button>
+                <button onclick="inyectarFruta('caja4_manchas')" class="px-2.5 py-1 rounded-lg bg-red-950/80 hover:bg-red-800/70 text-red-300 border border-red-500/40 cursor-pointer">+ Caja 4 Dañada</button>
+                <button onclick="inyectarFruta('caja4_seca')" class="px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-800/70 text-rose-300 border border-rose-500/40 cursor-pointer">+ Caja 4 Seca</button>
+                <button onclick="inyectarFruta('caja5_inmadura')" class="px-2.5 py-1 rounded-lg bg-yellow-950/80 hover:bg-yellow-800/70 text-yellow-300 border border-yellow-500/40 cursor-pointer">+ Caja 5 Inmadura</button>
+                <button onclick="inyectarFruta('manzana_rechazo')" class="px-2.5 py-1 rounded-lg bg-orange-950/80 hover:bg-orange-800/70 text-orange-300 border border-orange-500/40 cursor-pointer">+ Manzana (Rechazo F5)</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= DASHBOARD PRINCIPAL (12 COLUMNAS) ================= -->
+    <main class="flex-1 p-4 grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- COLUMNA IZQUIERDA (7 COLS): DOBLE VISOR (PLANTA 2D + CÁMARA YOLOv8 ROI) + BOTONES + PASOS + SERIAL/CSV -->
+        <section class="xl:col-span-7 flex flex-col gap-4">
+
+            <!-- 1. VISOR DOBLE: GEMELO FÍSICO 2D + CÁMARA YOLOv8-SEG CON ZOOM/PAN ROI -->
+            <div class="bg-industrial-800 rounded-xl border border-industrial-600/60 overflow-hidden shadow-2xl flex flex-col">
+                <div class="bg-industrial-900/95 px-4 py-2 border-b border-industrial-600/50 flex flex-wrap justify-between items-center gap-2 text-xs font-mono">
+                    <span class="flex items-center gap-2 text-slate-200 font-bold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        GEMELO MECATRÓNICO MODO B + CÁMARA #<span id="hudCamIdx">2</span>
+                        <span id="hudZoomBadge" class="px-1.5 py-0.5 rounded bg-industrial-800 text-cyan-300 border border-cyan-500/30 text-[10px]">Zoom 1.0x</span>
+                    </span>
+                    <div class="flex items-center gap-2.5 text-[11px]">
+                        <span class="text-emerald-400">8.2 ms</span>
+                        <span class="text-slate-600">|</span>
+                        <span class="text-cyan-400">25.0 FPS</span>
+                        <span class="text-slate-600">|</span>
+                        <span class="text-slate-300">PPM Efec: <strong id="hudPpmEfec" class="text-purple-300">3.35</strong></span>
+                        <span class="text-slate-600">|</span>
+                        <span class="text-slate-400">Reloj: <strong id="lblRelojSim" class="text-industrial-cyan">0.0s</strong></span>
+                    </div>
+                </div>
+
+                <!-- DOS VISORES LADO A LADO -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 bg-[#070b12]">
+                    <!-- Visor Planta 2D (8 cols) -->
+                    <div id="plantWrapper" class="lg:col-span-8 relative h-[300px] sm:h-[325px] border-b lg:border-b-0 lg:border-r border-industrial-700/70">
+                        <canvas id="plantCanvas" class="block w-full h-full"></canvas>
+                    </div>
+
+                    <!-- Visor Cámara YOLOv8n-seg GPU + ROI Zoom (4 cols) -->
+                    <div class="lg:col-span-4 relative h-[265px] lg:h-[325px] bg-black flex flex-col">
+                        <div class="px-2.5 py-1.5 bg-industrial-900/90 border-b border-industrial-700/60 flex justify-between items-center text-[10px] font-mono">
+                            <span class="text-purple-300 font-bold">YOLO: <span id="hudYoloClase">--</span></span>
+                            <span id="lblYoloFrame" class="text-slate-400">FRAME: 0</span>
+                        </div>
+                        <div id="yoloWrapper" class="relative flex-1 w-full overflow-hidden">
+                            <canvas id="yoloCanvas" class="block w-full h-full"></canvas>
+                            <div class="absolute inset-0 scanline pointer-events-none opacity-30"></div>
+                            <div class="absolute top-2 left-2 bg-industrial-900/85 px-2 py-0.5 rounded border border-industrial-600/60 text-[10px] font-mono text-emerald-400">
+                                <span id="hudFruitType">1. Naranja</span>
+                            </div>
+                            <div class="absolute bottom-2 left-2 bg-industrial-900/85 px-2 py-0.5 rounded border border-industrial-600/60 text-[10px] font-mono text-slate-300">
+                                Er:<span id="hudErosion">4</span>px V&lt;<span id="hudUmbV">85</span>
+                            </div>
+                            <div class="absolute bottom-2 right-2 bg-industrial-900/85 px-2 py-0.5 rounded border border-industrial-600/60 text-[10px] font-mono text-amber-400">
+                                DEF: <span id="hudDefects">0.0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BARRA RÁPIDA DE ENCUADRE ROI EN VIVO (MEJORA v5.1) -->
+                <div class="px-3.5 py-2 bg-industrial-900/90 border-t border-industrial-700/80 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-[11px] font-mono">
+                    <div class="sm:col-span-4 flex items-center gap-2">
+                        <span class="text-cyan-400 font-bold whitespace-nowrap">Zoom ROI: <span id="lblZoomVal">1.0x</span></span>
+                        <input id="slZoomLive" type="range" min="1.0" max="2.5" step="0.1" value="1.0" oninput="actualizarRoiLive()" class="w-full accent-industrial-cyan cursor-pointer">
+                    </div>
+                    <div class="sm:col-span-3 flex items-center gap-2">
+                        <span class="text-slate-300 whitespace-nowrap">Pan X: <span id="lblPanXVal">0%</span></span>
+                        <input id="slPanXLive" type="range" min="-40" max="40" step="5" value="0" oninput="actualizarRoiLive()" class="w-full accent-emerald-400 cursor-pointer">
+                    </div>
+                    <div class="sm:col-span-3 flex items-center gap-2">
+                        <span class="text-amber-400 whitespace-nowrap">Umbral V: <span id="lblUmbVVal">85</span></span>
+                        <input id="slUmbVLive" type="range" min="30" max="180" step="5" value="85" oninput="actualizarRoiLive()" class="w-full accent-amber-400 cursor-pointer">
+                    </div>
+                    <div class="sm:col-span-2 text-right">
+                        <button onclick="resetRoiLive()" class="px-2 py-1 rounded bg-industrial-700 hover:bg-industrial-600 text-cyan-300 border border-cyan-500/30 text-[10px] cursor-pointer">Centrar ROI</button>
+                    </div>
+                </div>
+
+                <!-- AVISO DE ENCLAVAMIENTO MODO B -->
+                <div id="enclavamientoBanner" class="hidden px-3.5 py-1.5 bg-amber-500/15 border-t border-amber-500/40 text-amber-300 text-[11px] font-mono flex items-center justify-center gap-2 animate-pulse">
+                    <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                    <span id="enclavamientoTexto">ENCLAVAMIENTO MODO B: Canal 1 regresando a 0° — Canal 0 bloqueado hasta completar retorno.</span>
+                </div>
+
+                <!-- BOTONERA DE ACCIONES (MODO B) -->
+                <div class="p-3 bg-industrial-800 border-t border-industrial-600/60 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <button id="btnDosificarCanal0" onclick="accionDosificarCanal0()" class="sm:col-span-4 bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-2.5 px-3 rounded-xl border border-purple-400/50 shadow-lg transition flex items-center justify-center gap-1.5 uppercase text-xs cursor-pointer">
+                        <i data-lucide="door-open" class="w-4 h-4 shrink-0"></i> Est. 0: Pasar 1 Fruta (Canal 0)
+                    </button>
+                    <button id="btnCapturar" onclick="accionCapturar()" class="sm:col-span-4 bg-industrial-cyan hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-industrial-900 font-black py-2.5 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 uppercase text-xs cursor-pointer glow-cyan">
+                        <i data-lucide="play" class="w-4 h-4 fill-current shrink-0"></i> 1. Capturar / Siguiente Fruta
+                    </button>
+                    <button onclick="accionTara()" class="sm:col-span-2 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 px-2 rounded-xl transition flex items-center justify-center gap-1 text-xs uppercase cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Tara
+                    </button>
+                    <button onclick="paradaEmergencia()" class="sm:col-span-2 bg-red-700/90 hover:bg-red-600 text-white font-bold py-2.5 px-2 rounded-xl border border-red-400/50 transition flex items-center justify-center gap-1 text-xs uppercase cursor-pointer">
+                        <i data-lucide="octagon-alert" class="w-3.5 h-3.5"></i> Stop
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. INDICADOR DE LOS 4 PASOS SECUENCIALES -->
+            <div class="bg-industrial-800 p-3 rounded-xl border border-industrial-600/60 shadow-lg">
+                <div class="text-xs font-mono uppercase text-slate-400 mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span class="flex items-center gap-1.5 text-slate-200 font-bold">
+                        <i data-lucide="activity" class="w-4 h-4 text-industrial-cyan"></i> Secuencia Industrial (Modo B)
+                    </span>
+                    <span id="cycleTimerText" class="text-industrial-cyan font-bold">ESTADO: REPOSO (ESPERANDO FRUTA)</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div id="step-3" class="bg-industrial-900/80 p-2 rounded-lg border border-industrial-600/40 text-center transition-all opacity-60">
+                        <p class="text-[9px] text-slate-400 font-mono uppercase">PASO 1</p>
+                        <p id="step-3-txt" class="text-xs font-bold text-slate-300 mt-0.5">Pesando (1.0s)</p>
+                    </div>
+                    <div id="step-4" class="bg-industrial-900/80 p-2 rounded-lg border border-industrial-600/40 text-center transition-all opacity-60">
+                        <p class="text-[9px] text-slate-400 font-mono uppercase">PASO 2</p>
+                        <p id="step-4-txt" class="text-xs font-bold text-slate-300 mt-0.5">Transición (4.0s)</p>
+                    </div>
+                    <div id="step-1" class="bg-industrial-900/80 p-2 rounded-lg border border-industrial-600/40 text-center transition-all opacity-60">
+                        <p class="text-[9px] text-slate-400 font-mono uppercase">PASO 3</p>
+                        <p id="step-1-txt" class="text-xs font-bold text-slate-300 mt-0.5">Escaneo (6.0s)</p>
+                    </div>
+                    <div id="step-2" class="bg-industrial-900/80 p-2 rounded-lg border border-industrial-600/40 text-center transition-all opacity-60">
+                        <p class="text-[9px] text-slate-400 font-mono uppercase">PASO 4</p>
+                        <p class="text-xs font-bold text-slate-300 mt-0.5">Resultado</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. MONITOR SERIAL ESP32 Y TABLA registro_frutas.csv -->
+            <div class="bg-industrial-800 rounded-xl border border-industrial-600/60 shadow-lg overflow-hidden flex flex-col flex-1 min-h-[200px]">
+                <div class="bg-industrial-900/95 px-3.5 py-2 border-b border-industrial-600/50 flex justify-between items-center text-xs font-mono">
+                    <div class="flex items-center gap-2">
+                        <button id="tabSerialBtn" onclick="switchBottomTab('serial')" class="px-2.5 py-1 rounded bg-industrial-cyan text-industrial-900 font-bold cursor-pointer">
+                            Monitor Serial ESP32 (115200 bps)
+                        </button>
+                        <button id="tabCsvBtn" onclick="switchBottomTab('csv')" class="px-2.5 py-1 rounded bg-industrial-800 text-slate-300 hover:text-white border border-industrial-600/50 font-bold cursor-pointer">
+                            registro_frutas.csv (<span id="csvRowCount">0</span>)
+                        </button>
+                    </div>
+                    <button onclick="limpiarTabActual()" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Limpiar</button>
+                </div>
+
+                <div id="panelSerial" class="p-3 bg-[#06090f] font-mono text-[11px] space-y-1 overflow-y-auto max-h-[195px] flex-1"></div>
+
+                <div id="panelCsv" class="hidden bg-[#06090f] overflow-x-auto max-h-[195px] flex-1">
+                    <table class="w-full text-left font-mono text-[10px] text-slate-300 border-collapse">
+                        <thead class="bg-industrial-900 text-industrial-cyan sticky top-0 border-b border-industrial-700">
+                            <tr>
+                                <th class="p-2">Hora</th>
+                                <th class="p-2">Fruta</th>
+                                <th class="p-2">Peso (g)</th>
+                                <th class="p-2">Diám (mm)</th>
+                                <th class="p-2">Dens</th>
+                                <th class="p-2">Estado</th>
+                                <th class="p-2">% Mad</th>
+                                <th class="p-2">% Def</th>
+                                <th class="p-2">Destino</th>
+                            </tr>
+                        </thead>
+                        <tbody id="csvTableBody" class="divide-y divide-industrial-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA (5 COLS): TELEMETRÍA + DESTINO + MÉTRICAS + CONTADORES -->
+        <section class="xl:col-span-5 flex flex-col gap-4">
+
+            <!-- 4 TARJETAS DE SENSORES -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-industrial-800 p-3.5 rounded-xl border border-industrial-600/60 shadow-lg relative overflow-hidden">
+                    <div class="flex justify-between items-center text-slate-400 text-[11px] font-mono uppercase">
+                        <span>Peso (Balanza)</span>
+                        <i data-lucide="weight" class="w-4 h-4 text-industrial-cyan"></i>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-1">
+                        <span id="valWeight" class="text-3xl font-black font-mono text-cyan-400">0.0</span>
+                        <span class="text-xs text-slate-400 font-bold">g</span>
+                    </div>
+                    <p class="text-[10px] font-mono text-slate-400 mt-1">RAW: <span id="valRawHx711" class="text-slate-300">0</span> (f=957.91)</p>
+                    <div class="absolute bottom-0 inset-x-0 h-1 bg-cyan-500/35"></div>
+                </div>
+
+                <div class="bg-industrial-800 p-3.5 rounded-xl border border-industrial-600/60 shadow-lg relative overflow-hidden">
+                    <div class="flex justify-between items-center text-slate-400 text-[11px] font-mono uppercase">
+                        <span>Diámetro Medio</span>
+                        <i data-lucide="ruler" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-1">
+                        <span id="valDiameter" class="text-3xl font-black font-mono text-emerald-400">0.0</span>
+                        <span class="text-xs text-slate-400 font-bold">mm</span>
+                    </div>
+                    <p class="text-[10px] font-mono text-slate-400 mt-1">YOLOv8 CUDA (PPM Comp.)</p>
+                    <div class="absolute bottom-0 inset-x-0 h-1 bg-emerald-500/35"></div>
+                </div>
+
+                <div class="bg-industrial-800 p-3.5 rounded-xl border border-industrial-600/60 shadow-lg relative overflow-hidden">
+                    <div class="flex justify-between items-center text-slate-400 text-[11px] font-mono uppercase">
+                        <span>Densidad</span>
+                        <i data-lucide="droplet" class="w-4 h-4 text-purple-400"></i>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-1">
+                        <span id="valDensity" class="text-3xl font-black font-mono text-purple-400">0.00</span>
+                        <span class="text-xs text-slate-400 font-bold">g/cm³</span>
+                    </div>
+                    <p class="text-[10px] font-mono text-slate-400 mt-1">Filtro Seca (&lt;0.60)</p>
+                    <div class="absolute bottom-0 inset-x-0 h-1 bg-purple-500/35"></div>
+                </div>
+
+                <div class="bg-industrial-800 p-3.5 rounded-xl border border-industrial-600/60 shadow-lg relative overflow-hidden">
+                    <div class="flex justify-between items-center text-slate-400 text-[11px] font-mono uppercase">
+                        <span>Defectos / Manchas</span>
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-1">
+                        <span id="valDefects" class="text-3xl font-black font-mono text-amber-400">0.0</span>
+                        <span class="text-xs text-slate-400 font-bold">%</span>
+                    </div>
+                    <p class="text-[10px] font-mono text-slate-400 mt-1">HSV + Erosión Anti-Sombra</p>
+                    <div class="absolute bottom-0 inset-x-0 h-1 bg-amber-500/35"></div>
+                </div>
+            </div>
+
+            <!-- BANNER DE DESTINO -->
+            <div id="destinationCard" class="bg-industrial-800 p-4 rounded-xl border-2 border-industrial-600/60 shadow-xl transition-all duration-300">
+                <div class="text-xs font-mono uppercase text-slate-400 mb-1 flex justify-between items-center">
+                    <span>DESTINO DE CAJA ASIGNADO</span>
+                    <span id="binStatusBadge" class="text-emerald-400 font-bold">EN ESPERA</span>
+                </div>
+                <div id="binTitle" class="text-xl sm:text-2xl font-black text-slate-100 tracking-wide mt-0.5">
+                    ESPERANDO FRUTA...
+                </div>
+                <p id="binDescription" class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                    Activa <strong>Auto: ON</strong> (o pulsa <strong>Iniciar Lote Continuo</strong>) para trabajo continuo automático, o usa <strong>Est. 0</strong> y <strong>1. Capturar</strong> paso a paso.
+                </p>
+            </div>
+
+            <!-- MÉTRICAS DEL LOTE -->
+            <div class="bg-industrial-800 p-4 rounded-xl border border-industrial-600/60 shadow-lg">
+                <div class="text-xs font-mono uppercase text-slate-400 mb-2.5 flex items-center justify-between border-b border-industrial-600/40 pb-2">
+                    <span class="flex items-center gap-1.5 text-slate-200 font-bold">
+                        <i data-lucide="database" class="w-4 h-4 text-industrial-cyan"></i> Métricas en Tiempo Real (v5.1)
+                    </span>
+                    <span class="text-slate-500 text-[10px]">Tolva: <strong id="lblColaCount" class="text-cyan-400">6</strong></span>
+                </div>
+                <div class="space-y-1.5 text-xs font-mono">
+                    <div class="flex justify-between items-center py-0.5 border-b border-industrial-700/50">
+                        <span class="text-slate-400">Madurez HSV:</span>
+                        <span id="valRipeness" class="font-bold text-slate-200">-- (0%)</span>
+                    </div>
+                    <div class="flex justify-between items-center py-0.5 border-b border-industrial-700/50">
+                        <span class="text-slate-400">Clase YOLOv8:</span>
+                        <span id="valYoloDetect" class="font-bold text-purple-300">--</span>
+                    </div>
+                    <div class="flex justify-between items-center py-0.5 border-b border-industrial-700/50">
+                        <span class="text-slate-400">Calibre / Volumen:</span>
+                        <span class="font-bold text-slate-200"><span id="valCaliber">--</span> · <span id="valVolume">0.0 cm³</span></span>
+                    </div>
+                    <div class="flex justify-between items-center py-0.5">
+                        <span class="text-slate-400">Servos PCA9685:</span>
+                        <span id="valServosLive" class="font-bold text-industrial-cyan text-[11px]">CH0:0° CH1:0° CH2:74° CH3:0° CH4:71° CH5:0°</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTADORES DE LAS 5 SALIDAS + TOTAL -->
+            <div class="bg-industrial-800 p-4 rounded-xl border border-industrial-600/60 shadow-lg flex-1">
+                <div class="text-xs font-mono uppercase text-slate-400 mb-2.5 flex justify-between items-center font-bold">
+                    <span class="flex items-center gap-1.5"><i data-lucide="box" class="w-4 h-4 text-industrial-cyan"></i> Contadores de Producción</span>
+                    <button onclick="abrirModalReporte()" class="text-[11px] text-emerald-400 hover:underline cursor-pointer">Ver Informe Ejecutivo →</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-industrial-900/90 border border-industrial-600/50 rounded-xl p-2.5 text-center">
+                        <p class="text-[11px] font-mono text-slate-400">Caja 1 (Grandes)</p>
+                        <p id="cntCaja1" class="text-2xl font-black font-mono text-emerald-400 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-industrial-900/90 border border-industrial-600/50 rounded-xl p-2.5 text-center">
+                        <p class="text-[11px] font-mono text-slate-400">Caja 2 (Medianos)</p>
+                        <p id="cntCaja2" class="text-2xl font-black font-mono text-amber-400 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-industrial-900/90 border border-industrial-600/50 rounded-xl p-2.5 text-center">
+                        <p class="text-[11px] font-mono text-slate-400">Caja 3 (Pequeños)</p>
+                        <p id="cntCaja3" class="text-2xl font-black font-mono text-purple-400 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-industrial-900/90 border border-industrial-600/50 rounded-xl p-2.5 text-center">
+                        <p class="text-[11px] font-mono text-slate-400">Caja 4 (Daños)</p>
+                        <p id="cntCaja4" class="text-2xl font-black font-mono text-red-400 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-industrial-900/90 border border-industrial-600/50 rounded-xl p-2.5 text-center">
+                        <p class="text-[11px] font-mono text-slate-400">Caja 5 (Inmad.)</p>
+                        <p id="cntCaja5" class="text-2xl font-black font-mono text-yellow-400 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-industrial-900/90 border border-industrial-cyan/40 rounded-xl p-2.5 text-center glow-cyan">
+                        <p class="text-[11px] font-mono text-cyan-300 uppercase font-bold">Total Lote</p>
+                        <p id="cntTotal" class="text-2xl font-black font-mono text-cyan-400 mt-0.5">0</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= MODAL 1: REPORTE DE PRODUCCIÓN Y AUDITORÍA (v5.1) ================= -->
+    <div id="modalReporte" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-industrial-800 border border-industrial-600 rounded-2xl max-w-5xl w-full shadow-2xl flex flex-col max-h-[94vh] overflow-hidden">
+            <div class="no-print px-5 py-3 bg-industrial-900 border-b border-industrial-700 flex flex-wrap justify-between items-center gap-2">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-bar-chart" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 class="text-sm sm:text-base font-bold text-white uppercase">Informe Ejecutivo de Producción y Auditoría (v5.1)</h3>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs font-mono cursor-pointer">Imprimir / PDF</button>
+                    <button onclick="cerrarModalReporte()" class="bg-industrial-700 hover:bg-industrial-600 text-slate-200 font-bold px-3.5 py-1.5 rounded-lg text-xs font-mono cursor-pointer">Cerrar</button>
+                </div>
+            </div>
+
+            <div id="printableReport" class="p-5 overflow-y-auto flex-1 space-y-5 text-slate-100">
+                <div class="flex flex-wrap justify-between items-start border-b border-industrial-600 pb-3 gap-2">
+                    <div>
+                        <h2 class="text-xl font-black uppercase tracking-wide print-text-dark">Reporte Técnico y Productivo — CitruSort SCADA v5.1 (Modo B)</h2>
+                        <p class="text-xs text-slate-400 print-text-muted">Clasificación Automática por Visión Artificial (YOLOv8n-seg CUDA) y Control ESP32</p>
+                    </div>
+                    <div class="text-right text-xs font-mono text-slate-400 print-text-muted">
+                        <p>Generado: <b id="repFecha" class="text-slate-200 print-text-dark">--</b></p>
+                        <p>Motor IA: <b class="text-cyan-400 print-text-dark">NVIDIA GeForce GTX 1650 (CUDA:0)</b></p>
+                    </div>
+                </div>
+
+                <!-- 1. Flujo de trabajo ejecutado -->
+                <div class="print-card bg-industrial-900/80 border border-industrial-700 rounded-xl p-4 space-y-2">
+                    <h4 class="text-xs font-mono uppercase text-cyan-400 font-bold print-text-dark">1. Resumen del Flujo de Trabajo y Parámetros Aplicados</h4>
+                    <p id="repResumenFlujo" class="text-xs sm:text-sm leading-relaxed text-slate-300 print-text-dark"></p>
+                </div>
+
+                <!-- 2. KPIs -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="print-card bg-industrial-900/80 border border-industrial-700 rounded-xl p-3">
+                        <p class="text-[10px] font-mono uppercase text-slate-400 print-text-muted">Frutas Procesadas</p>
+                        <p id="repTotalFrutas" class="text-2xl font-black font-mono text-cyan-400 print-text-dark">0</p>
+                        <p id="repPesoTotal" class="text-[11px] text-slate-400 print-text-muted">0.0 g (0.000 kg)</p>
+                    </div>
+                    <div class="print-card bg-industrial-900/80 border border-emerald-500/40 rounded-xl p-3">
+                        <p class="text-[10px] font-mono uppercase text-slate-400 print-text-muted">Aprovechamiento Comercial</p>
+                        <p id="repPctApta" class="text-2xl font-black font-mono text-emerald-400 print-text-dark">0%</p>
+                        <p id="repAptasCant" class="text-[11px] text-slate-400 print-text-muted">0 aptas / 0 merma</p>
+                    </div>
+                    <div class="print-card bg-industrial-900/80 border border-industrial-700 rounded-xl p-3">
+                        <p class="text-[10px] font-mono uppercase text-slate-400 print-text-muted">Rendimiento IA (GPU)</p>
+                        <p class="text-2xl font-black font-mono text-purple-400 print-text-dark">8.2 ms</p>
+                        <p class="text-[11px] text-slate-400 print-text-muted">25.0 FPS • Clases: manzana, naranja</p>
+                    </div>
+                    <div class="print-card bg-industrial-900/80 border border-industrial-700 rounded-xl p-3">
+                        <p class="text-[10px] font-mono uppercase text-slate-400 print-text-muted">Calidad Media Lote</p>
+                        <p id="repPromPeso" class="text-lg font-black font-mono text-amber-400 print-text-dark">0 g • 0 mm</p>
+                        <p id="repPromCalidad" class="text-[11px] text-slate-400 print-text-muted">Madurez 0% • Def. 0%</p>
+                    </div>
+                </div>
+
+                <!-- 3. Diagrama de Barras -->
+                <div class="print-card bg-industrial-900/80 border border-industrial-700 rounded-xl p-4 space-y-3">
+                    <h4 class="text-xs font-mono uppercase text-emerald-400 font-bold print-text-dark">2. Diagrama de Rendimiento y Distribución por Secciones (Cajas 1–5)</h4>
+                    <div id="repBarras" class="space-y-2.5"></div>
+                </div>
+
+                <!-- 4. Tabla Auditada -->
+                <div class="print-card bg-industrial-900/80 border border-industrial-700 rounded-xl p-4 space-y-2">
+                    <h4 class="text-xs font-mono uppercase text-amber-400 font-bold print-text-dark">3. Registro Auditado de Frutas Clasificadas</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-[11px] font-mono">
+                            <thead class="bg-industrial-800 text-slate-300 uppercase">
+                                <tr>
+                                    <th class="p-2">Hora</th>
+                                    <th class="p-2">Fruta</th>
+                                    <th class="p-2">Peso (g)</th>
+                                    <th class="p-2">Diám. (mm)</th>
+                                    <th class="p-2">Dens.</th>
+                                    <th class="p-2">Madurez</th>
+                                    <th class="p-2">Defectos</th>
+                                    <th class="p-2">Destino</th>
+                                </tr>
+                            </thead>
+                            <tbody id="repTablaBody" class="divide-y divide-industrial-700/60"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 2: CONFIGURACIÓN & calibracion.json (v5.1) ================= -->
+    <div id="modalConfig" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-industrial-800 border border-industrial-600 rounded-2xl max-w-3xl w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex justify-between items-center border-b border-industrial-600/60 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white uppercase">Configuración Industrial — CitruSort SCADA v5.1</h3>
+                    <p class="text-xs text-slate-400">Parámetros sincronizados con <code>calibracion.json</code></p>
+                </div>
+                <button onclick="cerrarModalConfig()" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+                <div class="bg-industrial-900/90 p-3.5 rounded-xl border border-industrial-700 space-y-2">
+                    <p class="text-industrial-cyan font-bold uppercase">Calibración Mecánica (Modo B)</p>
+                    <div class="flex justify-between"><span>Compuerta Inicio (CH0):</span><span class="text-white">0° → 37° (850 ms)</span></div>
+                    <div class="flex justify-between"><span>Balanza Rodillos (CH1):</span><span class="text-white">0° → 18° (vel 1.0)</span></div>
+                    <div class="flex justify-between"><span>Balanza Barrido (CH1):</span><span class="text-white">18° → 73° (3000 ms)</span></div>
+                    <div class="flex justify-between"><span>Desviador Caja 1 (CH2):</span><span class="text-emerald-400">74° → 20° (vel 5.5)</span></div>
+                    <div class="flex justify-between"><span>Desviador Caja 2 (CH3):</span><span class="text-amber-400">0° → 61° (vel 5.5)</span></div>
+                    <div class="flex justify-between"><span>Desviador Caja 3 (CH4):</span><span class="text-purple-400">71° → 24° (vel 5.5)</span></div>
+                    <div class="flex justify-between"><span>Desviador Caja 4/5 (CH5):</span><span class="text-red-400">0° → 53° (vel 5.5)</span></div>
+                    <div class="flex justify-between pt-1 border-t border-industrial-700"><span>Rodillos / Cinta PWM:</span><span class="text-cyan-300">S93 / C:242</span></div>
+                </div>
+
+                <div class="bg-industrial-900/90 p-3.5 rounded-xl border border-industrial-700 space-y-2.5">
+                    <p class="text-amber-400 font-bold uppercase">Cámara, Visión y Modo Personalizado</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Cámara Activa:</label>
+                            <select id="selCamConfig" onchange="cambiarCamConfig()" class="w-full bg-industrial-800 border border-industrial-600 rounded px-2 py-1 text-white">
+                                <option value="1">Cámara #1 (USB)</option>
+                                <option value="2" selected>Cámara #2 (Móvil)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Erosión Borde (px):</label>
+                            <input id="inpErosionCfg" type="number" min="0" max="15" value="4" class="w-full bg-industrial-800 border border-industrial-600 rounded px-2 py-1 text-white">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Caja 1 (g):</label>
+                            <input id="inpPesoC1" type="number" value="220" class="w-full bg-industrial-800 border border-industrial-600 rounded px-2 py-1 text-white">
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Caja 2 (g):</label>
+                            <input id="inpPesoC2" type="number" value="150" class="w-full bg-industrial-800 border border-industrial-600 rounded px-2 py-1 text-white">
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Def. Máx (%):</label>
+                            <input id="inpDefMax" type="number" value="25" class="w-full bg-industrial-800 border border-industrial-600 rounded px-2 py-1 text-white">
+                        </div>
+                    </div>
+                    <button onclick="guardarConfigModal()" class="w-full bg-industrial-cyan hover:bg-cyan-400 text-industrial-900 font-bold py-2 rounded-lg uppercase cursor-pointer">Guardar y Aplicar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 3: CONEXIÓN MÓVIL ZONA WI-FI QR (v5.1) ================= -->
+    <div id="modalQr" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-industrial-800 border border-industrial-600 rounded-2xl max-w-md w-full p-5 shadow-2xl relative space-y-4">
+            <button onclick="cerrarModalQr()" class="absolute top-3.5 right-3.5 text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <div>
+                <h3 class="text-sm font-bold text-white uppercase">Control Remoto desde Celular (Zona Wi-Fi Windows)</h3>
+                <p class="text-xs text-slate-400">IP Fija de Zona con cobertura inalámbrica: <code class="text-cyan-300">http://192.168.137.1:5001</code></p>
+            </div>
+            <div class="bg-white p-4 rounded-xl flex flex-col items-center">
+                <svg viewBox="0 0 120 120" class="w-40 h-40">
+                    <rect width="120" height="120" fill="#ffffff"/>
+                    <rect x="10" y="10" width="30" height="30" fill="none" stroke="#0B0F17" stroke-width="6"/>
+                    <rect x="18" y="18" width="14" height="14" fill="#0B0F17"/>
+                    <rect x="80" y="10" width="30" height="30" fill="none" stroke="#0B0F17" stroke-width="6"/>
+                    <rect x="88" y="18" width="14" height="14" fill="#0B0F17"/>
+                    <rect x="10" y="80" width="30" height="30" fill="none" stroke="#0B0F17" stroke-width="6"/>
+                    <rect x="18" y="88" width="14" height="14" fill="#0B0F17"/>
+                    <path d="M50 14h10v10H50zm15 15h10v10H65zM48 48h24v24H48zm32 10h14v14H80zM52 82h16v16H52zm28 8h20v12H80z" fill="#0B0F17"/>
+                </svg>
+                <p class="mt-2 text-sm font-mono font-bold text-slate-900">http://192.168.137.1:5001</p>
+            </div>
+            <div class="text-[11px] font-mono p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                Puerto independiente 5001 activo • Compatible con control táctil móvil y ajuste de Zoom ROI en vivo.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. CONFIGURACIÓN EXACTA DE app.py v5.1 + calibracion.json
+        // =========================================================================
+        const CONFIG = {
+            PPM: 3.35,
+            factor_hx711: 957.9071729957806,
+            velocidad_motor: 93,
+            velocidad_cinta: 242,
+            reposo_servos: [0, 0, 74, 0, 71, 0],
+            ang_compuerta: 37,
+            ang_balanza_pass: 18,
+            ang_balanza_clear: 73,
+            ang_desviador_2: 20,
+            ang_desviador_3: 61,
+            ang_desviador_4: 24,
+            ang_desviador_5: 53,
+            vel_servos: [4.0, 1.0, 5.5, 5.5, 5.5, 5.5],
+            DURACION_ESTABILIZACION: 1.0,
+            DURACION_TRANSICION: 4.0,
+            DURACION_ESCANEO: 6.0,
+            DURACION_PULSO_CANAL0: 0.85,
+            TIEMPO_RETORNO_CANAL1: 2.73
+        };
+
+        let camZoom = 1.0;
+        let camPanX = 0;
+        let erosionPx = 4;
+        let umbralDefectoV = 85;
+        let indexCamara = 2;
+
+        let paramsCustom = {
+            hab_caja1: 1, peso_caja1: 220.0,
+            hab_caja2: 1, peso_caja2: 150.0,
+            hab_caja3: 1, hab_caja4: 1, defecto_max: 25.0, hab_caja5: 1
+        };
+
+        const PRESETS_FRUTA = {
+            caja1:          { etiqueta: "Naranja Grande (Caja 1)",    claseYolo: "NARANJA", conf: 96.4, peso: 248.5, diametro: 81.2, madurez: 88.0, defectos: 3.2,  matchFruta: 88.0, color: "#f97316" },
+            caja2:          { etiqueta: "Naranja Mediana (Caja 2)",   claseYolo: "NARANJA", conf: 94.8, peso: 182.0, diametro: 71.0, madurez: 79.0, defectos: 6.1,  matchFruta: 79.0, color: "#fb923c" },
+            caja3:          { etiqueta: "Naranja Pequeña (Caja 3)",   claseYolo: "NARANJA", conf: 92.1, peso: 128.0, diametro: 58.5, madurez: 75.5, defectos: 4.5,  matchFruta: 75.5, color: "#f59e0b" },
+            caja4_manchas:  { etiqueta: "Naranja Dañada (Caja 4)",    claseYolo: "NARANJA", conf: 91.5, peso: 195.0, diametro: 76.0, madurez: 57.4, defectos: 41.8, matchFruta: 57.4, color: "#b45309" },
+            caja4_seca:     { etiqueta: "Naranja Seca (Dens <0.60)",  claseYolo: "NARANJA", conf: 93.0, peso: 112.0, diametro: 78.0, madurez: 68.0, defectos: 7.5,  matchFruta: 68.0, color: "#d97706" },
+            caja5_inmadura: { etiqueta: "Naranja Verde (Caja 5)",     claseYolo: "NARANJA", conf: 89.7, peso: 185.0, diametro: 72.0, madurez: 21.5, defectos: 3.0,  matchFruta: 21.5, color: "#65a30d" },
+            manzana_rechazo:{ etiqueta: "Manzana Roja (Rechazo F5)",  claseYolo: "MANZANA", conf: 95.2, peso: 176.0, diametro: 70.5, madurez: 9.0,  defectos: 0.0,  matchFruta: 9.0,  color: "#dc2626" }
+        };
+
+        // =========================================================================
+        // 2. ESTADO DEL SISTEMA (RÉPLICA DE app.py v5.1)
+        // =========================================================================
+        let simTime = 0.0;
+        let simSpeed = 1;
+        let modoAuto = false;
+        let frutaSeleccionada = "1. Naranja";
+        let modoOperacion = "Estándar (5 Cajas: Peso, Diámetro y Defectos)";
+
+        let estadoProceso = 0;
+        let tiempoInicioEstado = 0.0;
+        let tiempoRestante = 0;
+
+        let canal1EnMovimiento = false;
+        let dosificandoCanal0 = false;
+        let ultimoPulsoCanal0 = -10.0;
+
+        let pesoMedido = 0.0;
+        let rawActual = 0;
+        let pesoFijoFruta = 0.0;
+
+        let servoAng = [...CONFIG.reposo_servos];
+        let servoTarget = [...CONFIG.reposo_servos];
+        let servoRate = [140, 26.7, 220, 220, 220, 220];
+        let rodillosActivos = false;
+        let rodillosFase = 0;
+        let cintaOffset = 0;
+
+        let resultadoFinalCache = "ESPERANDO FRUTA...";
+        let estadoCache = "INACTIVO";
+        let madurezCache = 0.0;
+        let defectosCache = 0.0;
+        let diametroCache = 0.0;
+        let volumenCache = 0.0;
+        let densidadCache = 0.0;
+        let claseYoloCache = "--";
+        let confYoloCache = 0.0;
+        let frameInspeccion = 0;
+        let rechazoTempranoDisparado = false;
+
+        let contadores = { "Caja 1": 0, "Caja 2": 0, "Caja 3": 0, "Caja 4": 0, "Caja 5": 0 };
+        let registrosCsv = [];
+
+        let colaTolva = [];
+        let frutaEnBalanza = null;
+        let frutaEnRodillos = null;
+        let frutasEnCinta = [];
+        let tareasProgramadas = [];
+        let tabActiva = "serial";
+
+        // =========================================================================
+        // 3. LOG SERIAL ESP32 Y CSV
+        // =========================================================================
+        function logSerial(texto, tipo = "tx") {
+            const panel = document.getElementById("panelSerial");
+            const row = document.createElement("div");
+            const tStr = `[${simTime.toFixed(2)}s]`;
+
+            if (tipo === "rx") {
+                row.className = "text-slate-400";
+                row.innerHTML = `<span class="text-slate-600">${tStr}</span> <span class="text-emerald-400">[RX &lt;- HX711]</span> ${texto}`;
+            } else if (tipo === "lock") {
+                row.className = "text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border-l-2 border-amber-400";
+                row.innerHTML = `<span class="text-slate-500">${tStr}</span> <strong>[MODO B INTERLOCK]</strong> ${texto}`;
+            } else if (tipo === "ok") {
+                row.className = "text-emerald-300 bg-emerald-950/50 px-2 py-0.5 rounded border-l-2 border-emerald-400";
+                row.innerHTML = `<span class="text-slate-500">${tStr}</span> <strong>[CLASIFICACIÓN]</strong> ${texto}`;
+            } else if (tipo === "warn") {
+                row.className = "text-red-300 bg-red-950/60 px-2 py-0.5 rounded border-l-2 border-red-500";
+                row.innerHTML = `<span class="text-slate-500">${tStr}</span> <strong>[DESCARTE TEMPRANO]</strong> ${texto}`;
+            } else {
+                row.className = "text-slate-200";
+                row.innerHTML = `<span class="text-slate-500">${tStr}</span> <span class="text-industrial-cyan">[TX -&gt; ESP32]</span> <strong>${texto}</strong>`;
+            }
+            panel.appendChild(row);
+            panel.scrollTop = panel.scrollHeight;
+        }
+
+        function enviarComandoESP32(cmd, rateOverride = null) {
+            logSerial(cmd, "tx");
+            if (cmd.startsWith("SERV:")) {
+                const [, chStr, angStr] = cmd.split(":");
+                const ch = parseInt(chStr);
+                const ang = parseInt(angStr);
+                if (rateOverride !== null) servoRate[ch] = rateOverride;
+                servoTarget[ch] = ang;
+            }
+        }
+
+        function programTask(delaySec, callback) {
+            tareasProgramadas.push({ at: simTime + delaySec, callback });
+        }
+
+        function agregarFilaCsv(f, resFinal, estMadurez) {
+            const horaStr = new Date().toTimeString().split(" ")[0];
+            const fila = {
+                hora: horaStr,
+                fruta: frutaSeleccionada,
+                peso: f.peso.toFixed(1),
+                diam: f.diametro.toFixed(1),
+                vol: f.volumen.toFixed(1),
+                dens: f.densidad.toFixed(2),
+                estado: estMadurez,
+                mad: f.madurez.toFixed(1),
+                def: f.defectos.toFixed(1),
+                destino: resFinal
+            };
+            registrosCsv.unshift(fila);
+            document.getElementById("csvRowCount").innerText = registrosCsv.length;
+
+            const tbody = document.getElementById("csvTableBody");
+            const tr = document.createElement("tr");
+            tr.className = "hover:bg-industrial-800/70";
+            tr.innerHTML = `
+                <td class="p-2 text-slate-400">${fila.hora}</td>
+                <td class="p-2">${fila.fruta}</td>
+                <td class="p-2 text-cyan-400 font-bold">${fila.peso}</td>
+                <td class="p-2 text-emerald-400">${fila.diam}</td>
+                <td class="p-2 text-purple-400">${fila.dens}</td>
+                <td class="p-2">${fila.estado}</td>
+                <td class="p-2">${fila.mad}%</td>
+                <td class="p-2 text-amber-400">${fila.def}%</td>
+                <td class="p-2 font-bold text-white">${fila.destino}</td>
+            `;
+            tbody.insertBefore(tr, tbody.firstChild);
+        }
+
+        function switchBottomTab(tab) {
+            tabActiva = tab;
+            const pSer = document.getElementById("panelSerial");
+            const pCsv = document.getElementById("panelCsv");
+            const bSer = document.getElementById("tabSerialBtn");
+            const bCsv = document.getElementById("tabCsvBtn");
+            if (tab === "serial") {
+                pSer.classList.remove("hidden"); pCsv.classList.add("hidden");
+                bSer.className = "px-2.5 py-1 rounded bg-industrial-cyan text-industrial-900 font-bold cursor-pointer";
+                bCsv.className = "px-2.5 py-1 rounded bg-industrial-800 text-slate-300 hover:text-white border border-industrial-600/50 font-bold cursor-pointer";
+            } else {
+                pSer.classList.add("hidden"); pCsv.classList.remove("hidden");
+                bCsv.className = "px-2.5 py-1 rounded bg-industrial-cyan text-industrial-900 font-bold cursor-pointer";
+                bSer.className = "px-2.5 py-1 rounded bg-industrial-800 text-slate-300 hover:text-white border border-industrial-600/50 font-bold cursor-pointer";
+            }
+        }
+
+        function limpiarTabActual() {
+            if (tabActiva === "serial") document.getElementById("panelSerial").innerHTML = "";
+            else {
+                registrosCsv = [];
+                document.getElementById("csvTableBody").innerHTML = "";
+                document.getElementById("csvRowCount").innerText = "0";
+            }
+        }
+
+        // =========================================================================
+        // 4. TOLVA E INYECCIÓN DE FRUTAS
+        // =========================================================================
+        function construirFrutaObj(presetKey) {
+            const p = PRESETS_FRUTA[presetKey];
+            const radioCm = (p.diametro / 10.0) / 2.0;
+            const volumen = (4.0 / 3.0) * Math.PI * (radioCm ** 3);
+            const densidad = p.peso / volumen;
+            return {
+                ...p,
+                volumen: Math.round(volumen * 10) / 10,
+                densidad: Math.round(densidad * 100) / 100,
+                x: 40, y: 162, targetX: 162
+            };
+        }
+
+        function reposicionarColaTolva() {
+            colaTolva.forEach((f, idx) => { f.targetX = 162 - idx * 34; });
+            document.getElementById("lblColaCount").innerText = `${colaTolva.length}`;
+        }
+
+        function inyectarFruta(presetKey) {
+            const f = construirFrutaObj(presetKey);
+            f.x = Math.min(20, 162 - colaTolva.length * 34);
+            colaTolva.push(f);
+            reposicionarColaTolva();
+            logSerial(`Añadida a tolva: ${f.etiqueta} (${f.peso}g, ${f.diametro}mm)`, "rx");
+        }
+
+        function inyectarLoteMixto() {
+            ["caja1", "caja2", "caja3", "caja4_manchas", "caja5_inmadura", "manzana_rechazo"].forEach(k => inyectarFruta(k));
+        }
+
+        function iniciarLoteContinuo() {
+            if (colaTolva.length === 0) inyectarLoteMixto();
+            if (!modoAuto) toggleAutoRun();
+        }
+
+        // =========================================================================
+        // 5. CLASIFICACIÓN SEGÚN MODO (app.py)
+        // =========================================================================
+        function evaluarClasificacion(pesoG, diametroMm, estadoMad, pctDefectos, densidad, pctMatch) {
+            const DENSIDAD_MINIMA_JUGOSA = 0.60;
+            const UMBRAL_MINIMO_TIPO_FRUTA = 15.0;
+
+            if (pctMatch < UMBRAL_MINIMO_TIPO_FRUTA) {
+                contadores["Caja 4"]++;
+                return "CAJA 4: RECHAZO (FRUTA INCORRECTA)";
+            }
+
+            if (modoOperacion.includes("Estándar")) {
+                if (pctDefectos >= 25.0 || densidad < DENSIDAD_MINIMA_JUGOSA) {
+                    contadores["Caja 4"]++;
+                    return "CAJA 4: DESHIDRATADOS / DAÑADOS";
+                }
+                if (estadoMad === "INMADURA") {
+                    contadores["Caja 5"]++;
+                    return "CAJA 5: INMADUROS";
+                }
+                if (pesoG >= 220.0 || diametroMm >= 75.0) {
+                    contadores["Caja 1"]++;
+                    return "CAJA 1: GRANDES (APTA)";
+                } else if ((pesoG >= 150.0 && pesoG < 220.0) || (diametroMm >= 65.0 && diametroMm < 75.0)) {
+                    contadores["Caja 2"]++;
+                    return "CAJA 2: MEDIANOS (APTA)";
+                } else {
+                    contadores["Caja 3"]++;
+                    return "CAJA 3: PEQUEÑOS (APTA)";
+                }
+            } else if (modoOperacion.includes("Solo Calibre")) {
+                if (pesoG >= 220.0 || diametroMm >= 75.0) { contadores["Caja 1"]++; return "CAJA 1: CALIBRE 1 (GRANDE)"; }
+                else if ((pesoG >= 150.0 && pesoG < 220.0) || (diametroMm >= 65.0 && diametroMm < 75.0)) { contadores["Caja 2"]++; return "CAJA 2: CALIBRE 2 (MEDIANO)"; }
+                else { contadores["Caja 3"]++; return "CAJA 3: CALIBRE 3 (PEQUEÑO)"; }
+            } else if (modoOperacion.includes("Control de Calidad")) {
+                if (pctDefectos >= 20.0 || estadoMad === "INMADURA") { contadores["Caja 2"]++; return "CAJA 2: RECHAZADO"; }
+                else { contadores["Caja 1"]++; return "CAJA 1: APROBADO"; }
+            } else if (modoOperacion.includes("Modo Personalizado")) {
+                if (paramsCustom.hab_caja4 === 1 && pctDefectos >= paramsCustom.defecto_max) { contadores["Caja 4"]++; return "CAJA 4: DESCARTE POR DEFECTOS"; }
+                if (paramsCustom.hab_caja5 === 1 && estadoMad === "INMADURA") { contadores["Caja 5"]++; return "CAJA 5: INMADUROS"; }
+                if (paramsCustom.hab_caja1 === 1 && pesoG >= paramsCustom.peso_caja1) { contadores["Caja 1"]++; return "CAJA 1: GRANDES (CUSTOM)"; }
+                else if (paramsCustom.hab_caja2 === 1 && pesoG >= paramsCustom.peso_caja2) { contadores["Caja 2"]++; return "CAJA 2: MEDIANOS (CUSTOM)"; }
+                else if (paramsCustom.hab_caja3 === 1) { contadores["Caja 3"]++; return "CAJA 3: PEQUEÑOS (CUSTOM)"; }
+            }
+            contadores["Caja 1"]++;
+            return "CAJA 1: ESTÁNDAR";
+        }
+
+        // =========================================================================
+        // 6. SECUENCIA ENCLAVADA MODO B (CANAL 0 Y CANAL 1)
+        // =========================================================================
+        function dosificarUnaFrutaCanal0(forzar = false) {
+            if (canal1EnMovimiento || dosificandoCanal0) {
+                logSerial("Bloqueo activo: Canal 1 en movimiento. Canal 0 permanece cerrado en 0°.", "lock");
+                return;
+            }
+            if (!forzar && pesoMedido > 2.0) return;
+
+            if (colaTolva.length === 0) {
+                if (modoAuto) {
+                    logSerial("Tolva vacía: lote continuo completado. Puedes inyectar más frutas o ver el Reporte.", "ok");
+                    toggleAutoRun();
+                    return;
+                } else {
+                    logSerial("Tolva vacía: recargando lote de prueba de 6 frutas.", "rx");
+                    inyectarLoteMixto();
+                }
+            }
+
+            dosificandoCanal0 = true;
+            logSerial(`Canal 0 abriendo (0° -> ${CONFIG.ang_compuerta}°) por 0.85s para pasar 1 fruta...`, "lock");
+            enviarComandoESP32(`SERV:0:${CONFIG.ang_compuerta}`, 160);
+
+            const fruta = colaTolva.shift();
+            reposicionarColaTolva();
+            frutaEnBalanza = { ...fruta, x: 178, y: 162, targetX: 236 };
+
+            programTask(CONFIG.DURACION_PULSO_CANAL0, () => {
+                enviarComandoESP32(`SERV:0:${CONFIG.reposo_servos[0]}`, 160);
+                programTask(0.55, () => {
+                    dosificandoCanal0 = false;
+                    ultimoPulsoCanal0 = simTime;
+                    pesoMedido = frutaEnBalanza ? frutaEnBalanza.peso : 0.0;
+                    rawActual = Math.round(pesoMedido * CONFIG.factor_hx711);
+                    logSerial(`${rawActual} -> Celda HX711 estabilizada: ${pesoMedido.toFixed(1)} g`, "rx");
+                });
+            });
+        }
+
+        function empujarACintaYVolverReposo(dosificarSiguiente = true) {
+            canal1EnMovimiento = true;
+            enviarComandoESP32(`SERV:0:${CONFIG.reposo_servos[0]}`, 160);
+
+            const pasoLento = Math.min(CONFIG.vel_servos[1], 1.1);
+            enviarComandoESP32(`VELSERV:1:${pasoLento}`);
+            enviarComandoESP32(`SERV:1:${CONFIG.ang_balanza_clear}`, 32);
+
+            if (frutaEnRodillos) {
+                frutasEnCinta.push({ ...frutaEnRodillos, x: 350, y: 162, desviada: false });
+                frutaEnRodillos = null;
+            }
+
+            programTask(3.0, () => {
+                enviarComandoESP32(`VELSERV:1:${CONFIG.vel_servos[1]}`);
+                enviarComandoESP32(`SERV:1:${CONFIG.reposo_servos[1]}`, 26.7);
+                logSerial(`Canal 1 retornando a 0°. Canal 0 bloqueado por ${CONFIG.TIEMPO_RETORNO_CANAL1}s...`, "lock");
+
+                programTask(CONFIG.TIEMPO_RETORNO_CANAL1, () => {
+                    canal1EnMovimiento = false;
+                    logSerial("Canal 1 llegó a 0°. Enclavamiento liberado.", "lock");
+                    if (dosificarSiguiente && (modoAuto || colaTolva.length > 0)) {
+                        dosificarUnaFrutaCanal0(false);
+                    }
+                });
+            });
+        }
+
+        function ejecutarSecuenciaSalidaEnclavada(canalDesv, angDesv, esCajaCercana, esRechazoTemprano = false) {
+            if (esRechazoTemprano) {
+                empujarACintaYVolverReposo(true);
+                enviarComandoESP32(`SERV:${canalDesv}:${angDesv}`, 220);
+                programTask(0.6, () => {
+                    enviarComandoESP32(`SERV:${canalDesv}:${CONFIG.reposo_servos[canalDesv]}`, 220);
+                });
+            } else if (esCajaCercana) {
+                enviarComandoESP32(`SERV:${canalDesv}:${angDesv}`, 220);
+                empujarACintaYVolverReposo(true);
+                programTask(3.8, () => {
+                    enviarComandoESP32(`SERV:${canalDesv}:${CONFIG.reposo_servos[canalDesv]}`, 220);
+                });
+            } else {
+                empujarACintaYVolverReposo(true);
+                enviarComandoESP32(`SERV:${canalDesv}:${angDesv}`, 220);
+                programTask(5.0, () => {
+                    enviarComandoESP32(`SERV:${canalDesv}:${CONFIG.reposo_servos[canalDesv]}`, 220);
+                });
+            }
+
+            programTask(6.5, () => {
+                if (modoAuto && estadoProceso === 2) {
+                    limpiarBuffersInspeccion();
+                    estadoProceso = 0;
+                }
+            });
+        }
+
+        function limpiarBuffersInspeccion() {
+            pesoFijoFruta = 0.0;
+            frameInspeccion = 0;
+            rechazoTempranoDisparado = false;
+        }
+
+        // =========================================================================
+        // 7. BOTONES SCADA Y CONTROLES EN VIVO
+        // =========================================================================
+        function accionDosificarCanal0() {
+            if (canal1EnMovimiento || dosificandoCanal0) return;
+            if (estadoProceso !== 0 && estadoProceso !== 2) return;
+            if (estadoProceso === 2) { limpiarBuffersInspeccion(); estadoProceso = 0; }
+            dosificarUnaFrutaCanal0(true);
+        }
+
+        function accionCapturar() {
+            if (canal1EnMovimiento || dosificandoCanal0) return;
+            if (estadoProceso === 0) {
+                if (pesoMedido > 2.0 && frutaEnBalanza) iniciarPesajeEstado3();
+                else dosificarUnaFrutaCanal0(true);
+            } else if (estadoProceso === 2) {
+                limpiarBuffersInspeccion();
+                if (pesoMedido > 2.0 && frutaEnBalanza) iniciarPesajeEstado3();
+                else estadoProceso = 0;
+            }
+        }
+
+        function iniciarPesajeEstado3() {
+            estadoProceso = 3;
+            tiempoInicioEstado = simTime;
+            logSerial("Estado 3: Estabilizando peso en celda HX711 (1.0 s)...", "rx");
+        }
+
+        function accionTara() {
+            pesoMedido = 0.0;
+            rawActual = 0;
+            enviarComandoESP32("TARE");
+        }
+
+        function paradaEmergencia() {
+            if (modoAuto) toggleAutoRun();
+            estadoProceso = 0;
+            canal1EnMovimiento = false;
+            dosificandoCanal0 = false;
+            rodillosActivos = false;
+            tareasProgramadas = [];
+            limpiarBuffersInspeccion();
+            enviarComandoESP32("B");
+            enviarComandoESP32("S0");
+            enviarComandoESP32("C0");
+            CONFIG.reposo_servos.forEach((ang, ch) => enviarComandoESP32(`SERV:${ch}:${ang}`, 220));
+            logSerial("PARADA DE EMERGENCIA ACTIVADA: Motores detenidos y servos en reposo.", "warn");
+        }
+
+        function toggleAutoRun() {
+            modoAuto = !modoAuto;
+            const btn = document.getElementById("btnAutoMode");
+            const txt = document.getElementById("autoText");
+            if (modoAuto) {
+                btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white border border-emerald-400 transition font-bold text-xs cursor-pointer glow-green";
+                txt.innerText = "Auto: ON";
+                logSerial("TRABAJO CONTINUO ACTIVADO (Auto: ON). Procesando lote en bucle seguro.", "ok");
+            } else {
+                btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-industrial-700 hover:bg-industrial-600 text-white border border-industrial-500 transition font-bold text-xs cursor-pointer";
+                txt.innerText = "Auto: OFF";
+                logSerial("Trabajo Continuo desactivado (Auto: OFF — Modo Manual).", "rx");
+            }
+        }
+
+        function actualizarConfigUI() {
+            frutaSeleccionada = document.getElementById("selectFruta").value;
+            modoOperacion = document.getElementById("selectModo").value;
+            document.getElementById("hudFruitType").innerText = frutaSeleccionada;
+        }
+
+        function actualizarRoiLive() {
+            camZoom = parseFloat(document.getElementById("slZoomLive").value) || 1.0;
+            camPanX = parseInt(document.getElementById("slPanXLive").value) || 0;
+            umbralDefectoV = parseInt(document.getElementById("slUmbVLive").value) || 85;
+
+            document.getElementById("lblZoomVal").innerText = `${camZoom.toFixed(1)}x`;
+            document.getElementById("hudZoomBadge").innerText = `Zoom ${camZoom.toFixed(1)}x`;
+            document.getElementById("lblPanXVal").innerText = `${camPanX > 0 ? '+' : ''}${camPanX}%`;
+            document.getElementById("lblUmbVVal").innerText = umbralDefectoV;
+            document.getElementById("hudUmbV").innerText = umbralDefectoV;
+            document.getElementById("hudPpmEfec").innerText = (CONFIG.PPM * camZoom).toFixed(2);
+        }
+
+        function resetRoiLive() {
+            document.getElementById("slZoomLive").value = "1.0";
+            document.getElementById("slPanXLive").value = "0";
+            actualizarRoiLive();
+        }
+
+        function setSimSpeed(spd) {
+            simSpeed = spd;
+            [1, 2, 4].forEach(s => {
+                document.getElementById(`spd${s}`).className = (s === spd)
+                    ? "px-2 py-1 rounded text-industrial-900 bg-industrial-cyan font-bold cursor-pointer"
+                    : "px-2 py-1 rounded text-slate-300 hover:text-white cursor-pointer";
+            });
+        }
+
+        // Modales
+        function abrirModalConfig() { document.getElementById("modalConfig").classList.remove("hidden"); }
+        function cerrarModalConfig() { document.getElementById("modalConfig").classList.add("hidden"); }
+        function cambiarCamConfig() {
+            indexCamara = parseInt(document.getElementById("selCamConfig").value) || 2;
+            document.getElementById("hudCamIdx").innerText = indexCamara;
+        }
+        function guardarConfigModal() {
+            erosionPx = parseInt(document.getElementById("inpErosionCfg").value) || 4;
+            document.getElementById("hudErosion").innerText = erosionPx;
+            paramsCustom.peso_caja1 = parseFloat(document.getElementById("inpPesoC1").value) || 220;
+            paramsCustom.peso_caja2 = parseFloat(document.getElementById("inpPesoC2").value) || 150;
+            paramsCustom.defecto_max = parseFloat(document.getElementById("inpDefMax").value) || 25;
+            cerrarModalConfig();
+            logSerial("Parámetros actualizados en calibracion.json.", "ok");
+        }
+
+        function abrirModalQr() { document.getElementById("modalQr").classList.remove("hidden"); }
+        function cerrarModalQr() { document.getElementById("modalQr").classList.add("hidden"); }
+
+        function abrirModalReporte() {
+            document.getElementById("modalReporte").classList.remove("hidden");
+            generarDatosReporte();
+        }
+        function cerrarModalReporte() { document.getElementById("modalReporte").classList.add("hidden"); }
+
+        function generarDatosReporte() {
+            document.getElementById("repFecha").innerText = new Date().toLocaleString();
+            const total = registrosCsv.length;
+            const pesoTot = registrosCsv.reduce((acc, r) => acc + parseFloat(r.peso), 0);
+            const aptas = contadores["Caja 1"] + contadores["Caja 2"] + contadores["Caja 3"];
+            const merma = contadores["Caja 4"] + contadores["Caja 5"];
+            const pctApta = total > 0 ? ((aptas / total) * 100).toFixed(1) : "0.0";
+
+            document.getElementById("repTotalFrutas").innerText = total;
+            document.getElementById("repPesoTotal").innerText = `${pesoTot.toFixed(1)} g (${(pesoTot / 1000).toFixed(3)} kg)`;
+            document.getElementById("repPctApta").innerText = `${pctApta}%`;
+            document.getElementById("repAptasCant").innerText = `${aptas} aptas / ${merma} merma`;
+
+            const promPeso = total > 0 ? (pesoTot / total).toFixed(1) : "0.0";
+            const promDiam = total > 0 ? (registrosCsv.reduce((a, r) => a + parseFloat(r.diam), 0) / total).toFixed(1) : "0.0";
+            const promMad  = total > 0 ? (registrosCsv.reduce((a, r) => a + parseFloat(r.mad), 0) / total).toFixed(1) : "0.0";
+            const promDef  = total > 0 ? (registrosCsv.reduce((a, r) => a + parseFloat(r.def), 0) / total).toFixed(1) : "0.0";
+
+            document.getElementById("repPromPeso").innerText = `${promPeso} g • ${promDiam} mm`;
+            document.getElementById("repPromCalidad").innerText = `Madurez ${promMad}% • Def. ${promDef}%`;
+
+            document.getElementById("repResumenFlujo").innerText =
+                `El sistema CitruSort SCADA v5.1 operó en Arquitectura Modo B bajo el perfil '${frutaSeleccionada}' en modo '${modoOperacion}'. ` +
+                `Cada unidad ingresó por dosificación enclavada (Canal 0: 0° → 37° por 850 ms), estabilizó su lectura en celda HX711 (factor 957.91) durante 1.0 s ` +
+                `y fue transferida por Canal 1 (18°) hacia los rodillos (PWM S93). Durante el escaneo de 6.0 s, YOLOv8n-seg en NVIDIA GTX 1650 (CUDA:0) ` +
+                `segmentó la silueta con zoom ${camZoom.toFixed(1)}x, erosión ${erosionPx} px y escala efectiva ${(CONFIG.PPM * camZoom).toFixed(2)} px/mm, ` +
+                `expulsando luego hacia la cinta continua (Canal 1 a 73°, PWM C:242) con bloqueo estricto de Canal 0 hasta el retorno completo a 0°.`;
+
+            const dist = [
+                { caja: "Caja 1", label: "Caja 1 · Grandes / Apta", cant: contadores["Caja 1"], color: "bg-emerald-500" },
+                { caja: "Caja 2", label: "Caja 2 · Medianos / Apta", cant: contadores["Caja 2"], color: "bg-amber-500" },
+                { caja: "Caja 3", label: "Caja 3 · Pequeños / Apta", cant: contadores["Caja 3"], color: "bg-purple-500" },
+                { caja: "Caja 4", label: "Caja 4 · Dañados / Rechazo", cant: contadores["Caja 4"], color: "bg-red-500" },
+                { caja: "Caja 5", label: "Caja 5 · Inmaduros", cant: contadores["Caja 5"], color: "bg-yellow-400" }
+            ];
+
+            document.getElementById("repBarras").innerHTML = dist.map(d => {
+                const pct = total > 0 ? ((d.cant / total) * 100).toFixed(1) : "0.0";
+                return `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="font-bold text-slate-200 print-text-dark">${d.label}</span>
+                            <span class="text-slate-300 print-text-dark"><b>${d.cant}</b> und. (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-3.5 rounded-full bg-industrial-800 print-bar-bg overflow-hidden">
+                            <div class="${d.color} h-full rounded-full transition-all duration-500" style="width: ${Math.max(parseFloat(pct), d.cant > 0 ? 4 : 0)}%"></div>
+                        </div>
+                    </div>`;
+            }).join("");
+
+            const tbody = document.getElementById("repTablaBody");
+            if (registrosCsv.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">Procesa al menos 1 fruta (en modo manual o continuo) para poblar la tabla auditada.</td></tr>`;
+            } else {
+                tbody.innerHTML = registrosCsv.map(r => `
+                    <tr>
+                        <td class="p-2">${r.hora}</td>
+                        <td class="p-2">${r.fruta}</td>
+                        <td class="p-2 font-bold">${r.peso}</td>
+                        <td class="p-2">${r.diam}</td>
+                        <td class="p-2">${r.dens}</td>
+                        <td class="p-2">${r.mad}%</td>
+                        <td class="p-2">${r.def}%</td>
+                        <td class="p-2 font-bold">${r.destino}</td>
+                    </tr>
+                `).join("");
+            }
+        }
+
+        // =========================================================================
+        // 8. BUCLE DE SIMULACIÓN DE LA MÁQUINA DE ESTADOS
+        // =========================================================================
+        function stepSimulation(dt) {
+            const sDt = dt * simSpeed;
+            simTime += sDt;
+
+            for (let i = tareasProgramadas.length - 1; i >= 0; i--) {
+                if (simTime >= tareasProgramadas[i].at) {
+                    const cb = tareasProgramadas[i].callback;
+                    tareasProgramadas.splice(i, 1);
+                    cb();
+                }
+            }
+
+            for (let ch = 0; ch < 6; ch++) {
+                const diff = servoTarget[ch] - servoAng[ch];
+                if (Math.abs(diff) > 0.2) servoAng[ch] += Math.sign(diff) * Math.min(Math.abs(diff), servoRate[ch] * sDt);
+                else servoAng[ch] = servoTarget[ch];
+            }
+
+            cintaOffset = (cintaOffset + 135 * sDt) % 24;
+            if (rodillosActivos) rodillosFase += 7.5 * sDt;
+
+            const elapsed = simTime - tiempoInicioEstado;
+
+            // ESTADO 0 + TRABAJO CONTINUO (Auto: ON)
+            if (estadoProceso === 0 && modoAuto) {
+                if (!canal1EnMovimiento && !dosificandoCanal0) {
+                    if (pesoMedido > 2.0 && frutaEnBalanza) {
+                        iniciarPesajeEstado3();
+                    } else if (simTime - ultimoPulsoCanal0 > 1.8) {
+                        dosificarUnaFrutaCanal0(false);
+                    }
+                }
+            }
+            // ESTADO 3: PESAJE (1.0 s)
+            else if (estadoProceso === 3) {
+                tiempoRestante = Math.max(0, Math.ceil(CONFIG.DURACION_ESTABILIZACION - elapsed));
+                if (elapsed >= CONFIG.DURACION_ESTABILIZACION) {
+                    pesoFijoFruta = pesoMedido;
+                    estadoProceso = 4;
+                    tiempoInicioEstado = simTime;
+
+                    enviarComandoESP32(`SERV:0:${CONFIG.reposo_servos[0]}`, 160);
+                    const pasoLento = Math.min(CONFIG.vel_servos[1], 1.1);
+                    enviarComandoESP32(`VELSERV:1:${pasoLento}`);
+                    enviarComandoESP32(`SERV:1:${CONFIG.ang_balanza_pass}`, 18);
+
+                    frutaEnRodillos = { ...frutaEnBalanza, x: 236, y: 162, targetX: 345 };
+                    frutaEnBalanza = null;
+                    pesoMedido = 0.0;
+                    rawActual = 0;
+                }
+            }
+            // ESTADO 4: TRANSICIÓN A RODILLOS (4.0 s)
+            else if (estadoProceso === 4) {
+                tiempoRestante = Math.max(0, Math.ceil(CONFIG.DURACION_TRANSICION - elapsed));
+                if (elapsed >= CONFIG.DURACION_TRANSICION) {
+                    estadoProceso = 1;
+                    tiempoInicioEstado = simTime;
+                    frameInspeccion = 0;
+                    rechazoTempranoDisparado = false;
+                    rodillosActivos = true;
+                    enviarComandoESP32(`S${CONFIG.velocidad_motor}`);
+                }
+            }
+            // ESTADO 1: ESCANEO YOLOv8-seg GPU (6.0 s)
+            else if (estadoProceso === 1) {
+                tiempoRestante = Math.max(0, Math.ceil(CONFIG.DURACION_ESCANEO - elapsed));
+                frameInspeccion = Math.floor(elapsed * 12) + 1;
+
+                if (frutaEnRodillos) {
+                    claseYoloCache = frutaEnRodillos.claseYolo;
+                    confYoloCache = frutaEnRodillos.conf;
+
+                    // Rechazo temprano en Frame >= 5 por clase YOLO distinta o match < 15%
+                    const claseIncorrecta = frutaEnRodillos.claseYolo === "MANZANA" && frutaSeleccionada.includes("Naranja");
+                    if ((frutaEnRodillos.matchFruta < 15.0 || claseIncorrecta) && frameInspeccion >= 5 && !rechazoTempranoDisparado) {
+                        rechazoTempranoDisparado = true;
+                        defectosCache = 0.0;
+                        diametroCache = frutaEnRodillos.diametro;
+                        volumenCache = frutaEnRodillos.volumen;
+                        densidadCache = frutaEnRodillos.densidad;
+                        madurezCache = frutaEnRodillos.madurez;
+                        estadoCache = "INMADURA";
+                        contadores["Caja 4"]++;
+                        resultadoFinalCache = `CAJA 4: RECHAZO (DETECTADO ${frutaEnRodillos.claseYolo})`;
+
+                        logSerial(`Frame ${frameInspeccion}: YOLOv8 detectó ${frutaEnRodillos.claseYolo} (${frutaEnRodillos.conf}%) -> Descarte rápido a Caja 4!`, "warn");
+                        agregarFilaCsv(frutaEnRodillos, resultadoFinalCache, estadoCache);
+
+                        rodillosActivos = false;
+                        estadoProceso = 2;
+                        enviarComandoESP32("S0");
+                        frutaEnRodillos.destinoCaja = 4;
+                        ejecutarSecuenciaSalidaEnclavada(5, CONFIG.ang_desviador_5, false, true);
+                    }
+                    else if (elapsed >= CONFIG.DURACION_ESCANEO) {
+                        defectosCache = frutaEnRodillos.defectos;
+                        diametroCache = frutaEnRodillos.diametro;
+                        volumenCache = frutaEnRodillos.volumen;
+                        densidadCache = frutaEnRodillos.densidad;
+                        madurezCache = frutaEnRodillos.madurez;
+                        estadoCache = madurezCache >= 35.0 ? "MADURA" : "INMADURA";
+
+                        resultadoFinalCache = evaluarClasificacion(
+                            pesoFijoFruta, diametroCache, estadoCache, defectosCache, densidadCache, frutaEnRodillos.matchFruta
+                        );
+
+                        logSerial(`Clasificado: ${resultadoFinalCache} (${pesoFijoFruta}g | ${diametroCache}mm | Def ${defectosCache}%)`, "ok");
+                        agregarFilaCsv(frutaEnRodillos, resultadoFinalCache, estadoCache);
+
+                        rodillosActivos = false;
+                        estadoProceso = 2;
+                        enviarComandoESP32("S0");
+
+                        let chDesv = 2, angDesv = CONFIG.ang_desviador_2, esCercana = true, numCaja = 1;
+                        if (resultadoFinalCache.includes("CAJA 2")) { chDesv = 3; angDesv = CONFIG.ang_desviador_3; numCaja = 2; }
+                        else if (resultadoFinalCache.includes("CAJA 3")) { chDesv = 4; angDesv = CONFIG.ang_desviador_4; esCercana = false; numCaja = 3; }
+                        else if (resultadoFinalCache.includes("CAJA 4") || resultadoFinalCache.includes("CAJA 5")) {
+                            chDesv = 5; angDesv = CONFIG.ang_desviador_5; esCercana = false;
+                            numCaja = resultadoFinalCache.includes("CAJA 5") ? 5 : 4;
+                        }
+
+                        frutaEnRodillos.destinoCaja = numCaja;
+                        ejecutarSecuenciaSalidaEnclavada(chDesv, angDesv, esCercana, false);
+                    }
+                }
+            } else {
+                tiempoRestante = 0;
+            }
+
+            colaTolva.forEach(f => { f.x += (f.targetX - f.x) * Math.min(1, 8 * sDt); });
+            if (frutaEnBalanza) frutaEnBalanza.x += (frutaEnBalanza.targetX - frutaEnBalanza.x) * Math.min(1, 7 * sDt);
+            if (frutaEnRodillos) frutaEnRodillos.x += (frutaEnRodillos.targetX - frutaEnRodillos.x) * Math.min(1, 2.8 * sDt);
+
+            for (let i = frutasEnCinta.length - 1; i >= 0; i--) {
+                const fc = frutasEnCinta[i];
+                if (!fc.desviada) {
+                    fc.x += 125 * sDt;
+                    const xPaleta = { 1: 495, 2: 585, 3: 675, 4: 765, 5: 765 }[fc.destinoCaja] || 765;
+                    if (fc.x >= xPaleta - 8) fc.desviada = true;
+                } else {
+                    fc.y += 140 * sDt;
+                    if (fc.y >= 265) frutasEnCinta.splice(i, 1);
+                }
+            }
+        }
+
+        // =========================================================================
+        // 9. ACTUALIZACIÓN DE INTERFAZ DOM
+        // =========================================================================
+        function updateUI() {
+            document.getElementById("lblRelojSim").innerText = `${simTime.toFixed(1)}s`;
+            document.getElementById("valWeight").innerText = pesoMedido.toFixed(1);
+            document.getElementById("valRawHx711").innerText = rawActual;
+            document.getElementById("valDiameter").innerText = diametroCache.toFixed(1);
+            document.getElementById("valDensity").innerText = densidadCache.toFixed(2);
+            document.getElementById("valDefects").innerText = defectosCache.toFixed(1);
+            document.getElementById("hudDefects").innerText = `${defectosCache.toFixed(1)}%`;
+
+            const yoloTxt = claseYoloCache !== "--" ? `${claseYoloCache} (${confYoloCache}%)` : "--";
+            document.getElementById("hudYoloClase").innerText = yoloTxt;
+            document.getElementById("valYoloDetect").innerText = yoloTxt;
+
+            document.getElementById("valRipeness").innerText = `${estadoCache} (${madurezCache.toFixed(1)}%)`;
+            document.getElementById("valCaliber").innerText = diametroCache > 0 ? `${diametroCache.toFixed(1)} mm` : "--";
+            document.getElementById("valVolume").innerText = `${volumenCache.toFixed(1)} cm³`;
+            document.getElementById("valServosLive").innerText =
+                `CH0:${Math.round(servoAng[0])}° CH1:${Math.round(servoAng[1])}° CH2:${Math.round(servoAng[2])}° CH3:${Math.round(servoAng[3])}° CH4:${Math.round(servoAng[4])}° CH5:${Math.round(servoAng[5])}°`;
+
+            const ocupado = canal1EnMovimiento || dosificandoCanal0;
+            const deshabEst = ocupado || (estadoProceso !== 0 && estadoProceso !== 2);
+            document.getElementById("btnDosificarCanal0").disabled = deshabEst;
+            document.getElementById("btnCapturar").disabled = deshabEst;
+
+            const bannerEnc = document.getElementById("enclavamientoBanner");
+            if (ocupado) bannerEnc.classList.remove("hidden");
+            else bannerEnc.classList.add("hidden");
+
+            [3, 4, 1, 2].forEach(s => {
+                document.getElementById(`step-${s}`).className = "bg-industrial-900/80 p-2 rounded-lg border border-industrial-600/40 text-center transition-all opacity-60";
+            });
+            document.getElementById("step-3-txt").innerText = "Pesando (1.0s)";
+            document.getElementById("step-4-txt").innerText = "Transición (4.0s)";
+            document.getElementById("step-1-txt").innerText = "Escaneo (6.0s)";
+
+            const timerBanner = document.getElementById("cycleTimerText");
+            if (canal1EnMovimiento) {
+                document.getElementById("step-2").className = "bg-industrial-800 p-2 rounded-lg border-2 border-amber-500 text-center glow-yellow font-bold opacity-100";
+                timerBanner.innerText = "CANAL 1 RETORNANDO A 0° (CANAL 0 BLOQUEADO)";
+            } else if (dosificandoCanal0) {
+                timerBanner.innerText = "CANAL 0 PASANDO 1 FRUTA A BALANZA...";
+            } else if (estadoProceso === 3) {
+                document.getElementById("step-3").className = "bg-industrial-800 p-2 rounded-lg border-2 border-industrial-cyan text-center glow-cyan font-bold opacity-100";
+                document.getElementById("step-3-txt").innerText = `Pesando (${tiempoRestante}s)`;
+                timerBanner.innerText = `PESANDO FRUTA (${tiempoRestante}s)`;
+            } else if (estadoProceso === 4) {
+                document.getElementById("step-4").className = "bg-industrial-800 p-2 rounded-lg border-2 border-industrial-cyan text-center glow-cyan font-bold opacity-100";
+                document.getElementById("step-4-txt").innerText = `Transición (${tiempoRestante}s)`;
+                timerBanner.innerText = `TRANSICIÓN A RODILLOS (${tiempoRestante}s)`;
+            } else if (estadoProceso === 1) {
+                document.getElementById("step-1").className = "bg-industrial-800 p-2 rounded-lg border-2 border-amber-500 text-center glow-yellow font-bold opacity-100";
+                document.getElementById("step-1-txt").innerText = `Escaneo (${tiempoRestante}s)`;
+                timerBanner.innerText = `ESCANEANDO YOLOv8 GPU (${tiempoRestante}s)`;
+            } else if (estadoProceso === 2) {
+                document.getElementById("step-2").className = "bg-industrial-800 p-2 rounded-lg border-2 border-emerald-500 text-center glow-green font-bold opacity-100";
+                timerBanner.innerText = "CLASIFICACIÓN COMPLETADA";
+            } else {
+                timerBanner.innerText = modoAuto ? "TRABAJO CONTINUO (AUTO: ON)" : "REPOSO (ESPERANDO FRUTA)";
+            }
+
+            const c1 = contadores["Caja 1"], c2 = contadores["Caja 2"], c3 = contadores["Caja 3"], c4 = contadores["Caja 4"], c5 = contadores["Caja 5"];
+            document.getElementById("cntCaja1").innerText = c1;
+            document.getElementById("cntCaja2").innerText = c2;
+            document.getElementById("cntCaja3").innerText = c3;
+            document.getElementById("cntCaja4").innerText = c4;
+            document.getElementById("cntCaja5").innerText = c5;
+            document.getElementById("cntTotal").innerText = c1 + c2 + c3 + c4 + c5;
+
+            const title = document.getElementById("binTitle");
+            const card = document.getElementById("destinationCard");
+            const badge = document.getElementById("binStatusBadge");
+            title.innerText = resultadoFinalCache;
+
+            if (resultadoFinalCache.includes("CAJA 1")) {
+                card.className = "bg-industrial-800 p-4 rounded-xl border-2 border-emerald-500 shadow-xl glow-green";
+                badge.innerText = "APTA PREMIUM";
+            } else if (resultadoFinalCache.includes("CAJA 2")) {
+                card.className = "bg-industrial-800 p-4 rounded-xl border-2 border-amber-500 shadow-xl glow-yellow";
+                badge.innerText = "APTA MEDIANA";
+            } else if (resultadoFinalCache.includes("CAJA 3")) {
+                card.className = "bg-industrial-800 p-4 rounded-xl border-2 border-purple-500 shadow-xl glow-purple";
+                badge.innerText = "APTA PEQUEÑA";
+            } else if (resultadoFinalCache.includes("CAJA 4") || resultadoFinalCache.includes("CAJA 5")) {
+                card.className = "bg-industrial-800 p-4 rounded-xl border-2 border-red-500 shadow-xl glow-red";
+                badge.innerText = "RECHAZO / MERMA";
+            }
+        }
+
+        // =========================================================================
+        // 10. RENDERIZADO CANVAS PLANTA 2D Y CÁMARA YOLOv8 CON ZOOM/PAN ROI
+        // =========================================================================
+        function resizeCanvases() {
+            const pw = document.getElementById("plantWrapper"), pc = document.getElementById("plantCanvas");
+            if (pw && pc) { pc.width = pw.clientWidth; pc.height = pw.clientHeight; }
+            const yw = document.getElementById("yoloWrapper"), yc = document.getElementById("yoloCanvas");
+            if (yw && yc) { yc.width = yw.clientWidth; yc.height = yw.clientHeight; }
+        }
+
+        function drawFruit(ctx, x, y, r, color, spots = 0, rot = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rot);
+            ctx.beginPath(); ctx.arc(2, 3, r, 0, Math.PI * 2); ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fill();
+
+            const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+            grad.addColorStop(0, "#fed7aa");
+            grad.addColorStop(0.45, color);
+            grad.addColorStop(1, "#451a03");
+
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+            ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.stroke();
+
+            if (spots > 15) {
+                ctx.fillStyle = "rgba(239, 68, 68, 0.85)";
+                ctx.beginPath(); ctx.ellipse(-r * 0.15, r * 0.1, r * 0.45, r * 0.28, 0.4, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function renderPlantCanvas() {
+            const canvas = document.getElementById("plantCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const W = canvas.width, H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const scale = Math.min(W / 860, H / 320);
+            const ox = (W - 860 * scale) / 2, oy = (H - 320 * scale) / 2;
+
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.scale(scale, scale);
+
+            ctx.strokeStyle = "rgba(51, 65, 85, 0.22)";
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx <= 860; gx += 25) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 320); ctx.stroke(); }
+            for (let gy = 0; gy <= 320; gy += 25) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(860, gy); ctx.stroke(); }
+
+            // Tolva
+            ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(44, 162, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#151c28"; ctx.fillRect(60, 136, 120, 52); ctx.strokeRect(60, 136, 120, 52);
+            ctx.fillStyle = "#94a3b8"; ctx.font = "bold 10px monospace"; ctx.fillText("TOLVA ENTRADA", 72, 126);
+
+            // Balanza HX711
+            ctx.fillStyle = pesoMedido > 2.0 ? "rgba(0, 173, 181, 0.18)" : "rgba(30, 41, 59, 0.75)";
+            ctx.strokeStyle = pesoMedido > 2.0 ? "#00ADB5" : "#475569";
+            ctx.fillRect(196, 124, 86, 76); ctx.strokeRect(196, 124, 86, 76);
+            ctx.fillStyle = "#22d3ee"; ctx.fillText(`HX711: ${pesoMedido.toFixed(1)}g`, 198, 214);
+
+            // Rodillos S93
+            ctx.fillStyle = "#0f172a"; ctx.fillRect(310, 122, 72, 80);
+            ctx.strokeStyle = rodillosActivos ? "#10B981" : "#334155"; ctx.strokeRect(310, 122, 72, 80);
+            [330, 362].forEach(rx => {
+                ctx.fillStyle = "#e2e8f0"; ctx.fillRect(rx - 9, 130, 18, 64);
+                if (rodillosActivos) {
+                    ctx.strokeStyle = "#00ADB5"; ctx.lineWidth = 2;
+                    for (let k = 0; k < 4; k++) {
+                        const yl = 134 + ((rodillosFase * 6 + k * 15) % 58);
+                        ctx.beginPath(); ctx.moveTo(rx - 8, yl); ctx.lineTo(rx + 8, yl); ctx.stroke();
+                    }
+                }
+            });
+            ctx.fillStyle = rodillosActivos ? "#10B981" : "#94a3b8";
+            ctx.fillText(rodillosActivos ? "RODILLOS S93" : "RODILLOS S0", 308, 114);
+
+            // Cinta BTS7960 C:242
+            ctx.fillStyle = "#0a0d12"; ctx.fillRect(405, 136, 430, 54);
+            ctx.strokeStyle = "#475569"; ctx.strokeRect(405, 136, 430, 54);
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+            for (let cx = 415 + cintaOffset; cx < 830; cx += 24) {
+                ctx.beginPath(); ctx.moveTo(cx, 138); ctx.lineTo(cx, 188); ctx.stroke();
+            }
+            ctx.fillStyle = "#10B981"; ctx.fillText("CINTA 37B280 / BTS7960 (C:242)", 525, 126);
+
+            // Cajas 1..4/5
+            const cajas = [
+                { id: 1, label: "CAJA 1 (CH2:20°)",   x: 465, border: "#10B981" },
+                { id: 2, label: "CAJA 2 (CH3:61°)",   x: 555, border: "#F59E0B" },
+                { id: 3, label: "CAJA 3 (CH4:24°)",   x: 645, border: "#A855F7" },
+                { id: 4, label: "CAJA 4/5 (CH5:53°)", x: 735, border: "#EF4444" }
+            ];
+            cajas.forEach(c => {
+                ctx.fillStyle = "#0f172a"; ctx.fillRect(c.x, 240, 78, 44);
+                ctx.strokeStyle = c.border; ctx.strokeRect(c.x, 240, 78, 44);
+                ctx.fillStyle = c.border; ctx.font = "bold 9px monospace"; ctx.fillText(c.label, c.x + 2, 296);
+                const tot = c.id === 4 ? (contadores["Caja 4"] + contadores["Caja 5"]) : contadores[`Caja ${c.id}`];
+                ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px monospace"; ctx.fillText(`x${tot}`, c.x + 28, 266);
+            });
+
+            // Paletas desviadoras
+            [
+                { ch: 2, x: 495, rep: 74, act: 20 },
+                { ch: 3, x: 585, rep: 0,  act: 61 },
+                { ch: 4, x: 675, rep: 71, act: 24 },
+                { ch: 5, x: 765, rep: 0,  act: 53 }
+            ].forEach(d => {
+                const norm = Math.abs(servoAng[d.ch] - d.rep) / Math.abs(d.act - d.rep);
+                ctx.save(); ctx.translate(d.x - 16, 136); ctx.rotate(norm * 0.85);
+                ctx.fillStyle = norm > 0.25 ? "#00ADB5" : "#64748b";
+                ctx.fillRect(0, -3, 44, 6);
+                ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+                ctx.restore();
+            });
+
+            colaTolva.forEach(f => drawFruit(ctx, f.x, f.y, 14, f.color, f.defectos));
+            if (frutaEnBalanza) drawFruit(ctx, frutaEnBalanza.x, frutaEnBalanza.y, 16, frutaEnBalanza.color, frutaEnBalanza.defectos);
+            if (frutaEnRodillos) drawFruit(ctx, frutaEnRodillos.x, frutaEnRodillos.y, 16, frutaEnRodillos.color, frutaEnRodillos.defectos, rodillosActivos ? rodillosFase : 0);
+            frutasEnCinta.forEach(fc => drawFruit(ctx, fc.x, fc.y, 15, fc.color, fc.defectos));
+
+            // Compuerta CH0
+            const normC0 = servoAng[0] / CONFIG.ang_compuerta;
+            ctx.fillStyle = normC0 > 0.15 ? "#10B981" : "#EF4444";
+            ctx.fillRect(178, 136 - normC0 * 32, 7, 52);
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.strokeRect(178, 136 - normC0 * 32, 7, 52);
+            ctx.fillStyle = normC0 > 0.15 ? "#10B981" : "#f87171";
+            ctx.font = "bold 10px monospace"; ctx.fillText(`CH0: ${Math.round(servoAng[0])}°`, 154, 94);
+
+            if (canal1EnMovimiento) {
+                ctx.fillStyle = "rgba(239, 68, 68, 0.92)"; ctx.fillRect(98, 64, 156, 18);
+                ctx.fillStyle = "#ffffff"; ctx.font = "bold 9px monospace"; ctx.fillText("BLOQUEADO POR CANAL 1", 108, 76);
+            }
+
+            // Empujador CH1
+            ctx.strokeStyle = "#64748b"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(190, 102); ctx.lineTo(400, 102); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(190, 226); ctx.lineTo(400, 226); ctx.stroke();
+
+            const brazoX = servoAng[1] <= 18
+                ? 194 + (servoAng[1] / 18) * 124
+                : 318 + ((servoAng[1] - 18) / 55) * 72;
+
+            ctx.fillStyle = canal1EnMovimiento ? "#F59E0B" : "#00ADB5";
+            ctx.fillRect(brazoX - 4, 98, 8, 132);
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.strokeRect(brazoX - 4, 98, 8, 132);
+            ctx.fillStyle = canal1EnMovimiento ? "#F59E0B" : "#22d3ee";
+            ctx.fillText(`CH1: ${Math.round(servoAng[1])}°`, brazoX - 24, 90);
+
+            ctx.restore();
+        }
+
+        function renderYoloCanvas() {
+            const canvas = document.getElementById("yoloCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const W = canvas.width, H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            ctx.save();
+            // Aplicar Zoom y Pan ROI en tiempo real
+            const panOffsetX = -(camPanX / 50) * (W * 0.25);
+            ctx.translate(W / 2 + panOffsetX, H / 2);
+            ctx.scale(camZoom, camZoom);
+            ctx.translate(-W / 2, -H / 2);
+
+            ctx.fillStyle = "#090d14";
+            ctx.fillRect(0, 0, W, H);
+
+            // Soportes laterales (desaparecen al hacer zoom sobre rodillos)
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(W * 0.06, H * 0.14, W * 0.88, H * 0.08);
+            ctx.fillRect(W * 0.06, H * 0.78, W * 0.88, H * 0.08);
+
+            // Par de rodillos blancos
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(W * 0.15, H * 0.30, W * 0.70, H * 0.12);
+            ctx.fillRect(W * 0.15, H * 0.58, W * 0.70, H * 0.12);
+
+            if (frutaEnRodillos) {
+                const cx = W / 2, cy = H / 2;
+                const r = Math.min(W, H) * (frutaEnRodillos.diametro / 245);
+                drawFruit(ctx, cx, cy, r, frutaEnRodillos.color, 0, rodillosActivos ? rodillosFase : 0);
+
+                if (estadoProceso === 1 || estadoProceso === 2) {
+                    // Contorno interior con erosión de borde
+                    const rErosion = Math.max(8, r - erosionPx * 0.7);
+                    ctx.beginPath(); ctx.arc(cx, cy, rErosion, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(16, 185, 129, 0.16)"; ctx.fill();
+                    ctx.lineWidth = 1.5; ctx.strokeStyle = "#10B981"; ctx.stroke();
+
+                    // Manchas rojas según umbral V
+                    const sens = (180 - umbralDefectoV) / 95;
+                    if (frutaEnRodillos.defectos > 10 || sens > 1.35) {
+                        ctx.fillStyle = "rgba(239, 68, 68, 0.85)";
+                        ctx.beginPath();
+                        ctx.ellipse(cx - r * 0.12, cy + r * 0.08, r * 0.42 * Math.min(1.4, sens), r * 0.25, 0.4 + rodillosFase * 0.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Bounding box rotado minAreaRect
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(rodillosActivos ? Math.sin(rodillosFase) * 0.12 : 0);
+                    ctx.strokeStyle = "#FFA500"; ctx.lineWidth = 2;
+                    ctx.strokeRect(-r - 3, -r - 3, (r + 3) * 2, (r + 3) * 2);
+                    ctx.restore();
+                }
+            }
+            ctx.restore();
+
+            if (!frutaEnRodillos) {
+                ctx.fillStyle = "#64748b"; ctx.font = "11px monospace"; ctx.textAlign = "center";
+                ctx.fillText("RODILLOS EN ESPERA DE FRUTA", W / 2, H / 2);
+                ctx.textAlign = "left";
+            } else if (estadoProceso === 1 || estadoProceso === 2) {
+                ctx.fillStyle = "#FFA500"; ctx.font = "bold 10px monospace";
+                ctx.fillText(`D=${frutaEnRodillos.diametro}mm | M=${frutaEnRodillos.madurez}%`, 8, H - 24);
+            }
+        }
+
+        // =========================================================================
+        // 11. ARRANQUE Y BUCLE PRINCIPAL
+        // =========================================================================
+        function reiniciarSistema() {
+            simTime = 0.0;
+            estadoProceso = 0;
+            tiempoInicioEstado = 0.0;
+            canal1EnMovimiento = false;
+            dosificandoCanal0 = false;
+            ultimoPulsoCanal0 = -10.0;
+            pesoMedido = 0.0;
+            rawActual = 0;
+            pesoFijoFruta = 0.0;
+            servoAng = [...CONFIG.reposo_servos];
+            servoTarget = [...CONFIG.reposo_servos];
+            rodillosActivos = false;
+            frutaEnBalanza = null;
+            frutaEnRodillos = null;
+            frutasEnCinta = [];
+            tareasProgramadas = [];
+            colaTolva = [];
+            registrosCsv = [];
+            contadores = { "Caja 1": 0, "Caja 2": 0, "Caja 3": 0, "Caja 4": 0, "Caja 5": 0 };
+            resultadoFinalCache = "ESPERANDO FRUTA...";
+            estadoCache = "INACTIVO";
+            madurezCache = 0.0; defectosCache = 0.0; diametroCache = 0.0; volumenCache = 0.0; densidadCache = 0.0;
+            claseYoloCache = "--"; confYoloCache = 0.0;
+
+            document.getElementById("panelSerial").innerHTML = "";
+            document.getElementById("csvTableBody").innerHTML = "";
+            document.getElementById("csvRowCount").innerText = "0";
+            inyectarLoteMixto();
+            logSerial("Conectado a COM7 (115200 bps) • GPU GTX 1650 (CUDA:0) • Puerto Web 5001.", "ok");
+            enviarComandoESP32("SERV:0:0 | SERV:1:0 | SERV:2:74 | SERV:3:0 | SERV:4:71 | SERV:5:0");
+            enviarComandoESP32(`C:${CONFIG.velocidad_cinta}`);
+        }
+
+        let lastTs = null;
+        function mainLoop(ts) {
+            if (!lastTs) lastTs = ts;
+            const dt = Math.min(0.08, (ts - lastTs) / 1000);
+            lastTs = ts;
+
+            stepSimulation(dt);
+            updateUI();
+            renderPlantCanvas();
+            renderYoloCanvas();
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.onload = function () {
+            lucide.createIcons();
+            resizeCanvases();
+            window.addEventListener("resize", resizeCanvases);
+            reiniciarSistema();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
